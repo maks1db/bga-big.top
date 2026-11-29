@@ -91,7 +91,6 @@ body,
     font-weight: bold;
     overflow-wrap: anywhere;
     paint-order: stroke fill;
-    text-shadow: 0 1px 2px #000;
 }
 
 .bigtop-auction-owner {
@@ -125,7 +124,6 @@ body,
     font-size: 20px;
     font-weight: bold;
     paint-order: stroke fill;
-    text-shadow: 0 2px 3px #000;
 }
 
 .bigtop-scene {
@@ -353,7 +351,6 @@ body,
 #bigtop-hand-area h3 {
     color: #ffe9b5;
     margin: 6px 0;
-    text-shadow: 0 2px 3px #000;
 }
 
 .bigtop-player-table > h3 {
@@ -438,7 +435,6 @@ body,
     margin: 0;
     position: relative;
     text-align: center;
-    text-shadow: 0 2px 3px #000;
 }
 
 .bigtop-completed-stars {
@@ -474,7 +470,6 @@ body,
     gap: 8px;
     justify-content: center;
     padding: 4px 8px;
-    text-shadow: inherit;
     width: 100%;
 }
 
@@ -796,7 +791,6 @@ html[data-theme="dark"] #bigtop-game {
     height: 56px;
     justify-content: center;
     line-height: 1;
-    text-shadow: 0 1px 0 #fff0a6;
     transform-origin: center;
     width: 56px;
 }
@@ -1080,7 +1074,6 @@ html[data-theme="dark"] #bigtop-game {
     position: absolute;
     right: 12px;
     text-align: center;
-    text-shadow: 0 2px 3px #000;
     top: 8px;
 }
 
