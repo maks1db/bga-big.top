@@ -505,7 +505,7 @@ export class Game {
                 cellElement.scope = rowIndex === 0 ? 'col' : columnIndex === 0 ? 'row' : '';
                 if (typeof cell === 'string') {
                     cellElement.innerHTML = cell;
-                } else {
+                } else if (cell.args.player_id !== undefined) {
                     const playerId = Number(cell.args.player_id);
                     const playerName = document.createElement('span');
                     playerName.textContent = cell.args.player_name;
@@ -514,6 +514,8 @@ export class Game {
                         playerName.style.color = `#${player.color.replace(/^#/, '')}`;
                     }
                     cellElement.appendChild(playerName);
+                } else {
+                    cellElement.innerHTML = this.formatScoringCell(cell);
                 }
                 rowElement.appendChild(cellElement);
             });
@@ -526,6 +528,24 @@ export class Game {
             id: final ? 'bigtop-final-scoring' : 'bigtop-current-scoring',
             maxWidth: 1100,
         });
+    }
+
+    formatScoringCell(cell) {
+        const args = {};
+        const translatedArgs = cell.args?.i18n ?? [];
+        Object.entries(cell.args ?? {}).forEach(([key, value]) => {
+            if (key === 'i18n') {
+                return;
+            }
+            if (translatedArgs.includes(key) && typeof value === 'string') {
+                args[key] = value === '' ? '' : _(value);
+            } else if (value && typeof value === 'object' && typeof value.str === 'string') {
+                args[key] = this.formatScoringCell(value);
+            } else {
+                args[key] = value;
+            }
+        });
+        return this.bga.gameui.format_string(_(cell.str), args);
     }
 
     updateCompletedCount(playerId) {
@@ -1440,6 +1460,7 @@ export class Game {
     notif_scoringFinalized(args) {
         this.gamedatas.scoringFinished = true;
         this.updateScoring(args.scoring);
+        this.showCurrentScoring();
     }
 
     notif_moneyChanged(args) {

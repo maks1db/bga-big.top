@@ -37,13 +37,6 @@ class EndScore extends GameState
             'scoring' => $scoring,
         ]);
 
-        $this->notify->all('tableWindow', '', [
-            'id' => 'finalScoring',
-            'title' => clienttranslate('Final scoring'),
-            'table' => $scoring['table'],
-            'closing' => clienttranslate('Close'),
-        ]);
-
         return 99;
     }
 }

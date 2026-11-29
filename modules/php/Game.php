@@ -273,7 +273,10 @@ class Game extends \Bga\GameFramework\Table
                     $count = count($completed);
                     $points = $count;
                     $clownPoints += $points;
-                    $clownDetails[] = sprintf(clienttranslate('Completed cards: %1$d × 1 = %2$d'), $count, $points);
+                    $clownDetails[] = $this->scoreText(
+                        clienttranslate('Completed cards: ${count} × 1 = ${points}'),
+                        ['count' => $count, 'points' => $points],
+                    );
                 } elseif ($clown === 'perStarCard') {
                     $count = count(array_filter(
                         $completed,
@@ -281,7 +284,10 @@ class Game extends \Bga\GameFramework\Table
                     ));
                     $points = 2 * $count;
                     $clownPoints += $points;
-                    $clownDetails[] = sprintf(clienttranslate('Star cards: %1$d × 2 = %2$d'), $count, $points);
+                    $clownDetails[] = $this->scoreText(
+                        clienttranslate('Star cards: ${count} × 2 = ${points}'),
+                        ['count' => $count, 'points' => $points],
+                    );
                 } elseif ($clown === 'perThreeCircles') {
                     $circleCount = array_sum(array_map(
                         static fn($card): int => count(self::CARD_TYPES[$card->type]['bids']),
@@ -289,18 +295,22 @@ class Game extends \Bga\GameFramework\Table
                     ));
                     $points = intdiv($circleCount, 3);
                     $clownPoints += $points;
-                    $detail = sprintf(clienttranslate('Circles: %1$d ÷ 3 = %2$d'), $circleCount, $points);
-                    if ($circleCount % 3 !== 0) {
-                        $detail .= ' ' . clienttranslate('(rounded down)');
-                    }
-                    $clownDetails[] = $detail;
+                    $roundedDown = $circleCount % 3 !== 0 ? clienttranslate('(rounded down)') : '';
+                    $clownDetails[] = $this->scoreText(
+                        clienttranslate('Circles: ${circles} ÷ 3 = ${points} ${rounded_down}'),
+                        [
+                            'circles' => $circleCount,
+                            'points' => $points,
+                            'rounded_down' => $roundedDown,
+                            'i18n' => ['rounded_down'],
+                        ],
+                    );
                 } elseif ($clown === 'perIncompleteCoin') {
                     $points = 2 * $coinsOnCards;
                     $clownPoints += $points;
-                    $clownDetails[] = sprintf(
-                        clienttranslate('Coins on incomplete attractions: %1$d × 2 = %2$d'),
-                        $coinsOnCards,
-                        $points,
+                    $clownDetails[] = $this->scoreText(
+                        clienttranslate('Coins on incomplete attractions: ${coins} × 2 = ${points}'),
+                        ['coins' => $coinsOnCards, 'points' => $points],
                     );
                 } elseif ($clown === 'perLowCard') {
                     $lowCards = array_filter(
@@ -311,14 +321,19 @@ class Game extends \Bga\GameFramework\Table
                     $count = count($lowCards);
                     $points = 2 * $count;
                     $clownPoints += $points;
-                    $clownDetails[] = sprintf(clienttranslate('Low-value cards: %1$d × 2 = %2$d'), $count, $points);
+                    $clownDetails[] = $this->scoreText(
+                        clienttranslate('Low-value cards: ${count} × 2 = ${points}'),
+                        ['count' => $count, 'points' => $points],
+                    );
                 }
             }
 
             if ($clownDetails === []) {
-                $clownDetails[] = $completedClowns === 0
-                    ? clienttranslate('No completed clowns')
-                    : clienttranslate('Coin scoring bonus applied');
+                $clownDetails[] = $this->scoreText(
+                    $completedClowns === 0
+                        ? clienttranslate('No completed clowns')
+                        : clienttranslate('Coin scoring bonus applied'),
+                );
             }
 
             $coinDivisor = $hasTwoCoinClown ? 2 : 5;
@@ -326,7 +341,9 @@ class Game extends \Bga\GameFramework\Table
             $coinPoints = intdiv($coinCount, $coinDivisor);
             $scores[$playerId] = [
                 'base' => $basePoints,
-                'base_details' => $baseValues === [] ? [clienttranslate('No completed cards')] : [implode(' + ', $baseValues)],
+                'base_details' => $baseValues === []
+                    ? [$this->scoreText(clienttranslate('No completed cards'))]
+                    : [$this->scoreText(implode(' + ', $baseValues))],
                 'clowns' => $clownPoints,
                 'clown_details' => $clownDetails,
                 'coins' => $coinPoints,
@@ -372,7 +389,7 @@ class Game extends \Bga\GameFramework\Table
         }
         $applyGroup();
 
-        $table = [[clienttranslate('Scoring category')]];
+        $table = [[$this->scoreText(clienttranslate('Scoring category'))]];
         foreach ($playerIds as $playerId) {
             $table[0][] = [
                 'str' => '${player_name}',
@@ -384,9 +401,9 @@ class Game extends \Bga\GameFramework\Table
         }
 
         $table[] = array_merge(
-            [clienttranslate('Card points')],
+            [$this->scoreText(clienttranslate('Card points'))],
             array_map(
-                fn(int $playerId): string => $this->formatScoreCell(
+                fn(int $playerId): array => $this->formatScoreCell(
                     $scores[$playerId]['base'],
                     $scores[$playerId]['base_details'],
                 ),
@@ -394,9 +411,9 @@ class Game extends \Bga\GameFramework\Table
             ),
         );
         $table[] = array_merge(
-            [clienttranslate('Clown bonuses')],
+            [$this->scoreText(clienttranslate('Clown bonuses'))],
             array_map(
-                fn(int $playerId): string => $this->formatScoreCell(
+                fn(int $playerId): array => $this->formatScoreCell(
                     $scores[$playerId]['clowns'],
                     $scores[$playerId]['clown_details'],
                 ),
@@ -409,19 +426,21 @@ class Game extends \Bga\GameFramework\Table
         foreach ($playerIds as $playerId) {
             $score = $scores[$playerId];
             if ($intermediate) {
-                $coinCells[] = '<div class="bigtop-final-score-cell"><strong>?</strong></div>';
+                $coinCells[] = $this->scoreText('<div class="bigtop-final-score-cell"><strong>?</strong></div>');
             } else {
-                $coinDetails = [sprintf(
-                    clienttranslate('%1$d coins ÷ %2$d = %3$d'),
-                    $score['coin_count'],
-                    $score['coin_divisor'],
-                    $score['coins'],
+                $coinDetails = [$this->scoreText(
+                    clienttranslate('${coins} coins ÷ ${divisor} = ${points}'),
+                    [
+                        'coins' => $score['coin_count'],
+                        'divisor' => $score['coin_divisor'],
+                        'points' => $score['coins'],
+                    ],
                 )];
                 if ($score['coin_count'] % $score['coin_divisor'] !== 0) {
-                    $coinDetails[] = clienttranslate('Remainder ignored');
+                    $coinDetails[] = $this->scoreText(clienttranslate('Remainder ignored'));
                 }
                 if ($score['coin_divisor'] === 2) {
-                    $coinDetails[] = clienttranslate('Clown bonus applied');
+                    $coinDetails[] = $this->scoreText(clienttranslate('Clown bonus applied'));
                 }
                 $coinCells[] = $this->formatScoreCell($score['coins'], $coinDetails);
             }
@@ -431,17 +450,23 @@ class Game extends \Bga\GameFramework\Table
                 $score['star_last_place'],
             )]);
         }
-        $table[] = array_merge([clienttranslate('Coin points')], $coinCells);
-        $table[] = array_merge([clienttranslate('Star award')], $starCells);
+        $table[] = array_merge([$this->scoreText(clienttranslate('Coin points'))], $coinCells);
+        $table[] = array_merge([$this->scoreText(clienttranslate('Star award'))], $starCells);
 
-        $totalRow = ['<div class="bigtop-final-score-total"><strong>' . clienttranslate('Total') . '</strong></div>'];
+        $totalRow = [$this->scoreText(
+            '<div class="bigtop-final-score-total"><strong>${label}</strong></div>',
+            ['label' => clienttranslate('Total'), 'i18n' => ['label']],
+        )];
         foreach ($playerIds as $playerId) {
             $score = $scores[$playerId];
             $total = $starCounts[$playerId] === 0
                 ? 0
                 : $score['base'] + $score['clowns'] + $score['coins'] + $score['stars'];
             $scores[$playerId]['total'] = $total;
-            $totalRow[] = '<div class="bigtop-final-score-total"><strong>' . $total . '</strong></div>';
+            $totalRow[] = $this->scoreText(
+                '<div class="bigtop-final-score-total"><strong>${total}</strong></div>',
+                ['total' => $total],
+            );
         }
         $table[] = $totalRow;
 
@@ -452,32 +477,46 @@ class Game extends \Bga\GameFramework\Table
         ];
     }
 
-    private function formatScoreCell(int $points, array $details): string
+    private function scoreText(string $text, array $args = []): array
     {
-        $html = '<div class="bigtop-final-score-cell"><strong>' . $points . '</strong>';
-        foreach ($details as $detail) {
-            $html .= '<br>' . $detail;
-        }
-        return $html . '</div>';
+        return ['str' => $text, 'args' => $args];
     }
 
-    private function formatStarDetails(int $starCount, ?int $firstPlace, ?int $lastPlace): string
+    private function formatScoreCell(int $points, array $details): array
+    {
+        $html = '<div class="bigtop-final-score-cell"><strong>${points}</strong>';
+        $args = ['points' => $points];
+        foreach ($details as $index => $detail) {
+            $key = 'detail_' . $index;
+            $html .= '<br>${' . $key . '}';
+            $args[$key] = $detail;
+        }
+        return $this->scoreText($html . '</div>', $args);
+    }
+
+    private function formatStarDetails(int $starCount, ?int $firstPlace, ?int $lastPlace): array
     {
         if ($starCount === 0 || $firstPlace === null || $lastPlace === null) {
-            return clienttranslate('No stars, cannot win');
+            return $this->scoreText(clienttranslate('No stars, cannot win'));
         }
         if ($firstPlace === $lastPlace) {
-            return sprintf(
-                clienttranslate('%1$d stars — %2$s'),
-                $starCount,
-                $this->formatPlace($firstPlace),
+            return $this->scoreText(
+                clienttranslate('${stars} stars — ${place}'),
+                [
+                    'stars' => $starCount,
+                    'place' => $this->formatPlace($firstPlace),
+                    'i18n' => ['place'],
+                ],
             );
         }
-        return sprintf(
-            clienttranslate('%1$d stars — tied %2$s–%3$s'),
-            $starCount,
-            $this->formatPlace($firstPlace, true),
-            $this->formatPlace($lastPlace, true),
+        return $this->scoreText(
+            clienttranslate('${stars} stars — tied ${first_place}–${last_place}'),
+            [
+                'stars' => $starCount,
+                'first_place' => $this->formatPlace($firstPlace, true),
+                'last_place' => $this->formatPlace($lastPlace, true),
+                'i18n' => ['first_place', 'last_place'],
+            ],
         );
     }
 
