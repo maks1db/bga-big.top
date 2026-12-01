@@ -808,10 +808,6 @@ html[data-theme="dark"] #bigtop-game {
     width: 52px;
 }
 
-.player-board .player-name a {
-    text-shadow: none !important;
-}
-
 .bigtop-player-bank {
     display: inline-block;
     margin: 8px 0 0 10px;
