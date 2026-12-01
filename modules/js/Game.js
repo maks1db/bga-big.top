@@ -1534,7 +1534,26 @@ export class Game {
     }
 
     notif_coinPlaced(args) {
+        const element = document.querySelector(`.bigtop-card-frame[data-card-id="${Number(args.card.id)}"]`);
+        const previouslyCovered = new Set([...(element?.querySelectorAll('.bigtop-coin-slot.bigtop-covered') ?? [])]
+            .map(slot => Number(slot.dataset.circleIndex)));
         this.updateCard(args.card);
+        if (element && args.card.location === 'auction'
+            && this.bga.gameui.bgaAnimationsActive()
+            && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            element.querySelectorAll('.bigtop-coin-slot.bigtop-covered').forEach(slot => {
+                if (previouslyCovered.has(Number(slot.dataset.circleIndex))) {
+                    return;
+                }
+                slot.animate([
+                    { opacity: 0, transform: 'translate(-50%, -50%) scale(0.2)' },
+                    { opacity: 1, transform: 'translate(-50%, -50%) scale(1)' },
+                ], {
+                    duration: 420,
+                    easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+                });
+            });
+        }
         this.updateScoring(args.scoring);
         this.updateBehindMoney();
     }
