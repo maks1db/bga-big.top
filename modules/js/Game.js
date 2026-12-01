@@ -60,39 +60,21 @@ class Auction {
     }
 
     onEnteringState(args, isCurrentPlayerActive) {
-        this.game.updateBid(args.currentBid, args.highBidder);
-        this.bga.statusBar.setTitle(isCurrentPlayerActive
-            ? _('${you} must increase the bid or pass')
-            : _('${actplayer} must increase the bid or pass')
-        );
-
-        const controls = document.getElementById('bigtop-bid-controls');
-        controls.hidden = !isCurrentPlayerActive;
-        if (!isCurrentPlayerActive) {
-            return;
+        this.game.auctionArgs = args;
+        this.game.auctionActive = isCurrentPlayerActive;
+        this.game.clearCoinRemovalSelection(false);
+        if (isCurrentPlayerActive) {
+            this.game.showPlayerTable(this.bga.players.getCurrentPlayerId());
         }
-
-        const playerId = this.bga.players.getCurrentPlayerId();
-        const maxBid = this.game.moneyCounters[playerId]?.getValue() ?? 0;
-        const bidValue = document.getElementById('bigtop-bid-value');
-        bidValue.dataset.min = args.minBid;
-        bidValue.dataset.max = maxBid;
-        bidValue.dataset.value = Math.min(args.minBid, maxBid);
-        this.game.updateBidStepper();
-
-        if (args.minBid <= maxBid) {
-            this.bga.statusBar.addActionButton(_('Bid'), () => {
-                this.bga.actions.performAction('actBid', { bid: Number(bidValue.dataset.value) });
-            });
-        }
-        this.bga.statusBar.addActionButton(
-            _('Pass'),
-            () => this.bga.actions.performAction('actPass'),
-            { color: 'secondary' },
-        );
+        this.game.setCoinMode(isCurrentPlayerActive ? 'auction' : null, {}, args.removable);
+        this.game.showAuctionStatus();
     }
 
     onLeavingState() {
+        this.game.auctionArgs = null;
+        this.game.auctionActive = false;
+        this.game.clearCoinRemovalSelection(false);
+        this.game.setCoinMode(null, {});
         document.getElementById('bigtop-bid-controls').hidden = true;
     }
 }
@@ -178,6 +160,8 @@ export class Game {
         this.bga.states.register('Payment', new Payment(this, bga));
         this.bga.states.register('EffectCoins', new EffectCoins(this, bga));
         this.moneyCounters = {};
+        this.auctionArgs = null;
+        this.auctionActive = false;
         this.handSelectionActive = false;
         this.auctionConfirmationPending = false;
         this.selectedAuctionCard = null;
@@ -745,6 +729,44 @@ export class Game {
         }, { passive: true });
     }
 
+    showAuctionStatus() {
+        const args = this.auctionArgs;
+        if (!args) {
+            return;
+        }
+        this.updateBid(args.currentBid, args.highBidder);
+        this.bga.statusBar.removeActionButtons();
+        this.bga.statusBar.setTitle(this.auctionActive
+            ? _('${you} must increase the bid or pass')
+            : _('${actplayer} must increase the bid or pass')
+        );
+
+        const controls = document.getElementById('bigtop-bid-controls');
+        controls.hidden = !this.auctionActive;
+        if (!this.auctionActive) {
+            return;
+        }
+
+        const playerId = this.bga.players.getCurrentPlayerId();
+        const maxBid = this.moneyCounters[playerId]?.getValue() ?? 0;
+        const bidValue = document.getElementById('bigtop-bid-value');
+        bidValue.dataset.min = args.minBid;
+        bidValue.dataset.max = maxBid;
+        bidValue.dataset.value = Math.min(args.minBid, maxBid);
+        this.updateBidStepper();
+
+        if (args.minBid <= maxBid) {
+            this.bga.statusBar.addActionButton(_('Bid'), () => {
+                this.bga.actions.performAction('actBid', { bid: Number(bidValue.dataset.value) });
+            });
+        }
+        this.bga.statusBar.addActionButton(
+            _('Pass'),
+            () => this.bga.actions.performAction('actPass'),
+            { color: 'secondary' },
+        );
+    }
+
     showPlayerTurnStatus(isCurrentPlayerActive = true) {
         this.bga.statusBar.removeActionButtons();
         this.bga.statusBar.setTitle(isCurrentPlayerActive
@@ -876,6 +898,8 @@ export class Game {
         this.selectedCoinRemoval = null;
         if (restoreStatus && this.coinMode === 'payment') {
             this.showPaymentStatus();
+        } else if (restoreStatus && this.coinMode === 'auction') {
+            this.showAuctionStatus();
         } else if (restoreStatus && this.coinMode === 'turn') {
             this.showPlayerTurnStatus();
         } else if (restoreStatus) {
@@ -937,7 +961,7 @@ export class Game {
                 });
             });
         }
-        if (mode === 'place' || mode === 'turn') {
+        if (mode === 'place' || mode === 'turn' || mode === 'auction') {
             Object.entries(this.removable).forEach(([cardId, circleIndexes]) => {
                 circleIndexes.forEach(circleIndex => {
                     const slot = root.querySelector(`[data-card-id="${cardId}"] [data-circle-index="${circleIndex}"]`);

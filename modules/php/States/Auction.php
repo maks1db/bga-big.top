@@ -21,10 +21,18 @@ class Auction extends GameState
     public function getArgs(int $activePlayerId): array
     {
         $currentBid = (int)$this->globals->get('current_bid', 0);
+        $removable = [];
+        $cards = $this->game->cards->getItemsInLocation(['attraction', $activePlayerId]);
+        foreach ($cards as $card) {
+            if ($card->covered !== []) {
+                $removable[$card->id] = array_map('intval', $card->covered);
+            }
+        }
         return [
             'currentBid' => $currentBid,
             'minBid' => $currentBid + 1,
             'highBidder' => $this->globals->get('high_bidder'),
+            'removable' => $removable,
         ];
     }
 
@@ -63,6 +71,16 @@ class Auction extends GameState
         }
 
         return PlaceCoins::class;
+    }
+
+    #[PossibleAction]
+    public function actRemoveCoin(int $cardId, int $circleIndex, int $activePlayerId, array $args): string
+    {
+        if (!in_array($circleIndex, $args['removable'][$cardId] ?? [], true)) {
+            throw new UserException(clienttranslate('There is no coin on that circle'));
+        }
+        $this->game->moveCoinToBehind($cardId, $circleIndex, $activePlayerId);
+        return Auction::class;
     }
 
     #[PossibleAction]
