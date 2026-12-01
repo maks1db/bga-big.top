@@ -20,9 +20,27 @@ class PlayerTurn extends GameState
     public function getArgs(int $activePlayerId): array
     {
         $hand = $this->game->cards->getItemsInLocation(['hand', $activePlayerId]);
+        $removable = [];
+        $cards = $this->game->cards->getItemsInLocation(['attraction', $activePlayerId]);
+        foreach ($cards as $card) {
+            if ($card->covered !== []) {
+                $removable[$card->id] = array_map('intval', $card->covered);
+            }
+        }
         return [
             'cardIds' => array_map('intval', $hand->keys()),
+            'removable' => $removable,
         ];
+    }
+
+    #[PossibleAction]
+    public function actRemoveCoin(int $cardId, int $circleIndex, int $activePlayerId, array $args): string
+    {
+        if (!in_array($circleIndex, $args['removable'][$cardId] ?? [], true)) {
+            throw new UserException(clienttranslate('There is no coin on that circle'));
+        }
+        $this->game->moveCoinToBehind($cardId, $circleIndex, $activePlayerId);
+        return PlayerTurn::class;
     }
 
     #[PossibleAction]

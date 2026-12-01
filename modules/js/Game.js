@@ -34,17 +34,21 @@ class PlayerTurn {
     }
 
     onEnteringState(args, isCurrentPlayerActive) {
-        this.bga.statusBar.setTitle(isCurrentPlayerActive
-            ? _('${you} must choose an attraction to auction')
-            : _('${actplayer} must choose an attraction to auction')
-        );
         this.game.handSelectionActive = isCurrentPlayerActive;
+        this.game.clearCoinRemovalSelection(false);
+        if (isCurrentPlayerActive) {
+            this.game.showPlayerTable(this.bga.players.getCurrentPlayerId());
+        }
+        this.game.setCoinMode(isCurrentPlayerActive ? 'turn' : null, {}, args.removable);
+        this.game.showPlayerTurnStatus(isCurrentPlayerActive);
         document.getElementById('bigtop-hand-area').classList.toggle('bigtop-selectable', isCurrentPlayerActive);
     }
 
     onLeavingState() {
         this.game.handSelectionActive = false;
         this.game.clearAuctionSelection();
+        this.game.clearCoinRemovalSelection(false);
+        this.game.setCoinMode(null, {});
         document.getElementById('bigtop-hand-area').classList.remove('bigtop-selectable');
     }
 }
@@ -741,6 +745,14 @@ export class Game {
         }, { passive: true });
     }
 
+    showPlayerTurnStatus(isCurrentPlayerActive = true) {
+        this.bga.statusBar.removeActionButtons();
+        this.bga.statusBar.setTitle(isCurrentPlayerActive
+            ? _('${you} must choose an attraction to auction')
+            : _('${actplayer} must choose an attraction to auction')
+        );
+    }
+
     onHandClick(event) {
         if (!this.handSelectionActive) {
             return;
@@ -749,9 +761,10 @@ export class Game {
         if (!card) {
             return;
         }
+        this.clearCoinRemovalSelection(false);
         if (this.selectedAuctionCard === card) {
             this.clearAuctionSelection();
-            this.bga.statusBar.setTitle(_('${you} must choose an attraction to auction'));
+            this.showPlayerTurnStatus();
             return;
         }
 
@@ -766,7 +779,7 @@ export class Game {
         });
         this.bga.statusBar.addActionButton(_('Cancel'), () => {
             this.clearAuctionSelection();
-            this.bga.statusBar.setTitle(_('${you} must choose an attraction to auction'));
+            this.showPlayerTurnStatus();
         }, { color: 'secondary' });
     }
 
@@ -838,6 +851,9 @@ export class Game {
             return;
         }
         this.clearCoinRemovalSelection(false);
+        if (this.coinMode === 'turn') {
+            this.clearAuctionSelection();
+        }
         this.selectedCoinRemoval = slot;
         slot.classList.add('bigtop-coin-removal-selected');
         this.bga.statusBar.removeActionButtons();
@@ -860,6 +876,8 @@ export class Game {
         this.selectedCoinRemoval = null;
         if (restoreStatus && this.coinMode === 'payment') {
             this.showPaymentStatus();
+        } else if (restoreStatus && this.coinMode === 'turn') {
+            this.showPlayerTurnStatus();
         } else if (restoreStatus) {
             this.showPlaceCoinsStatus();
         }
@@ -919,7 +937,7 @@ export class Game {
                 });
             });
         }
-        if (mode === 'place') {
+        if (mode === 'place' || mode === 'turn') {
             Object.entries(this.removable).forEach(([cardId, circleIndexes]) => {
                 circleIndexes.forEach(circleIndex => {
                     const slot = root.querySelector(`[data-card-id="${cardId}"] [data-circle-index="${circleIndex}"]`);
