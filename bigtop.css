@@ -87,10 +87,8 @@ body,
 }
 
 .bigtop-auction-passes li {
-    -webkit-text-stroke: 1px #ffe9b5;
     font-weight: bold;
     overflow-wrap: anywhere;
-    paint-order: stroke fill;
 }
 
 .bigtop-auction-owner {
@@ -120,10 +118,8 @@ body,
 }
 
 #bigtop-auction-owner-name {
-    -webkit-text-stroke: 1px #ffe9b5;
     font-size: 20px;
     font-weight: bold;
-    paint-order: stroke fill;
 }
 
 .bigtop-scene {
