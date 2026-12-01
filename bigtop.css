@@ -838,12 +838,9 @@ html[data-theme="dark"] #bigtop-game {
 
 #bigtop-hand-area.bigtop-selectable .bigtop-card {
     cursor: pointer;
-    outline: 3px solid #d39b24;
-    outline-offset: 3px;
 }
 
 .notouch-device #bigtop-hand-area.bigtop-selectable .bigtop-card:hover {
-    outline-color: #ffe08a;
     transform: translateY(-4px);
 }
 
@@ -854,6 +851,11 @@ html[data-theme="dark"] #bigtop-game {
 #bigtop-hand .bigtop-card-frame.bigtop-card-auction-selected {
     transform: translateY(-12px);
     z-index: 5;
+}
+
+#bigtop-hand .bigtop-card-frame.bigtop-card-auction-selected .bigtop-card {
+    outline: 3px solid #ffe08a;
+    outline-offset: 3px;
 }
 
 .bigtop-card-frame {
