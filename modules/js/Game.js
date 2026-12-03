@@ -991,7 +991,7 @@ export class Game {
             };
         }
         const cardLayouts = {
-            22: { size: 50, points: [[41, 171.92], [130, 170], [50, 220], [130, 220]] },
+            22: { size: 50, points: [[41, 171.92], [140.8, 170], [62.6, 222.52], [121, 222.52]] },
         };
         if (cardLayouts[type]) {
             return cardLayouts[type];
