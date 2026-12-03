@@ -1002,6 +1002,7 @@ export class Game {
                     [39.6, 219.24], [90, 219.24], [142.2, 219.24],
                 ],
             },
+            26: { size: 50, points: [[36, 221.76], [90, 221.76], [144, 221.76]] },
         };
         if (cardLayouts[type]) {
             return cardLayouts[type];
