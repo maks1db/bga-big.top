@@ -990,6 +990,12 @@ export class Game {
                 points: [[50, 172], [130, 172], [50, 222], [130, 222]],
             };
         }
+        const cardLayouts = {
+            22: { size: 50, points: [[41, 171.92], [130, 170], [50, 220], [130, 220]] },
+        };
+        if (cardLayouts[type]) {
+            return cardLayouts[type];
+        }
         const layouts = {
             2: { size: 50, points: [[50, 220], [130, 220]] },
             3: { size: 50, points: [[30, 220], [90, 220], [150, 220]] },
